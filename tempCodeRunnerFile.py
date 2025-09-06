@@ -1,0 +1,1 @@
+ # self.status.addWidget(value)

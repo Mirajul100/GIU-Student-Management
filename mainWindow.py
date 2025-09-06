@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QApplication , QLabel , QLineEdit , QPushButton , QGridLayout , QWidget,\
-    QMainWindow , QTableWidget , QTableWidgetItem , QDialog , QVBoxLayout , QComboBox , QToolBar , QStatusBar
+    QMainWindow , QTableWidget , QTableWidgetItem , QDialog , QVBoxLayout , QComboBox , QToolBar , QStatusBar , QMessageBox
     
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction , QIcon , QCursor
@@ -60,22 +60,27 @@ class MainWindow(QMainWindow):
         self.table.cellClicked.connect(self.cell_clicked)
     
     def cell_clicked(self):
-        record_edit_button = QPushButton("Record Edit")
-        record_edit_button.clicked.connect(self.record_edit)
+        try:
+            record_edit_button = QPushButton("Edit record")
+            record_edit_button.clicked.connect(self.record_edit)
 
-        delete_button = QPushButton("Delete Record")
-        delete_button.clicked.connect(self.delete_record)
-       
+            delete_button = QPushButton("Delete Record")
+            delete_button.clicked.connect(self.delete_record)
         
-        children = self.findChildren(QPushButton)
-        if children:
-            for child in children:
-                self.statusbar.removeWidget(child)
+            
+            children = self.findChildren(QPushButton)
+            if children:
+                for child in children:
+                    self.statusbar.removeWidget(child)
 
-        self.statusbar.addWidget(delete_button)
-        self.statusbar.addWidget(record_edit_button)
-        record_edit_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        delete_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+            self.statusbar.addWidget(record_edit_button)
+            self.statusbar.addWidget(delete_button)
+            record_edit_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+            delete_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        except(AttributeError):
+            error = ErrorDialog()
+            error.exec()
+
     def loadData(self):
         connection = sqlite3.connect("004 database.db")
         result = connection.execute("SELECT * FROM students")
@@ -111,12 +116,19 @@ class MainWindow(QMainWindow):
         cs.exec()
 
     def record_edit(self):
-        record = RecordDialog()
-        record.exec()
-
+        try:
+            record = RecordDialog()
+            record.exec()
+        except(AttributeError):
+            error = ErrorDialog()
+            error.exec()
     def delete_record(self):
-        delete = DeleteDialog()
-        delete.exec()
+        try:
+            delete = DeleteDialog()
+            delete.exec()
+        except(AttributeError):
+             error = ErrorDialog()
+             error.exec()
 
 class InsertDialog(QDialog):
     def __init__(self):
@@ -281,7 +293,7 @@ class ErrorDialog(QDialog):
         self.setLayout(vlayout)
 
 class SuccessfulDialog(QDialog):
-     def __init__(self):
+    def __init__(self):
         super().__init__()
         self.setWindowTitle("SUCCESSFUL")
         self.setWindowIcon(QIcon("image/check.png"))
@@ -295,10 +307,129 @@ class SuccessfulDialog(QDialog):
         self.setLayout(vlayout)
 
 class RecordDialog(QDialog):
-    pass
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("Update Student Data")
+        self.setWindowIcon(QIcon("image/edit.png"))
+        self.resize(250 , 250)
+        self.move(1030 , 200)
+
+        vlayout = QVBoxLayout()
+
+        index = main_window.table.currentRow()
+
+        # To get student id
+        self.st_id = main_window.table.item(index , 0)
+
+        # To get student name
+        st_name = main_window.table.item(index , 1).text()
+        self.student_name = QLineEdit(st_name)
+        self.student_name.setPlaceholderText("Name")
+
+        # To get selected course
+        st_combo = main_window.table.item(index , 2).text()
+        self.student_combo = QComboBox()
+        item = ["Biology" , "Math" , "Physics" , "Chemistry"]
+        self.student_combo.addItems(item)
+        self.student_combo.setCurrentText(st_combo)
+        self.student_combo.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+
+        # To get student mobile number
+        st_mobile = main_window.table.item(index , 3).text()
+        self.student_mobile = QLineEdit(st_mobile)
+        self.student_mobile.setPlaceholderText("Mobile Number")
+
+        submit_button = QPushButton("Update")
+        submit_button.clicked.connect(self.update_student)
+        submit_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+
+        vlayout.addWidget(self.student_name)
+        vlayout.addWidget(self.student_combo)
+        vlayout.addWidget(self.student_mobile)
+        vlayout.addWidget(submit_button)
+        
+        self.setLayout(vlayout)
+
+    def update_student(self):
+        
+        try :
+            name = self.student_name.text().title()
+            course = self.student_combo.itemText(self.student_combo.currentIndex())
+            mobile = self.student_mobile.text()
+            id = self.st_id.text()
+            if (id != "" and name != "" and course != "" , mobile != ""):
+                connection = sqlite3.connect("004 database.db")
+                cursor = connection.cursor()
+                cursor.execute("UPDATE students SET name = ? , course = ? , mobile = ? WHERE id = ?",
+                            (name , course , mobile , id))
+                connection.commit()
+                cursor.close()
+                connection.close()
+                main_window.loadData()
+                successful = SuccessfulDialog()
+                successful.exec()
+            else:
+                error = ErrorDialog()
+                error.exec()
+        except(any):
+            error = ErrorDialog()
+            error.exec()
 
 class DeleteDialog(QDialog):
-    pass
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("Delete Data")
+        self.setWindowIcon(QIcon("image/delete.png"))
+        
+        glayout = QGridLayout()
+
+        message = QLabel("Are you sure you wont to delete?")
+
+        yes = QPushButton("Yes")
+        yes.clicked.connect(self.delete_info)
+
+        no = QPushButton("No")
+        no.clicked.connect(self.no)
+
+        glayout.addWidget(message , 0 , 0 , 1 , 2)
+        glayout.addWidget(yes , 1 , 0)
+        glayout.addWidget(no , 1 , 1)
+
+        self.setLayout(glayout)
+
+    def delete_info(self):
+        try:
+            index = main_window.table.currentRow()
+            id = main_window.table.item(index , 0).text()
+            name = main_window.table.item(index , 1).text()
+            course = main_window.table.item(index , 2).text()
+            mobile = main_window.table.item(index , 3).text()
+
+            connection = sqlite3.connect("004 database.db")
+            cursor = connection.cursor()
+            cursor.execute("DELETE FROM students WHERE name = ? OR id = ? OR course = ? OR mobile = ?" , (name , id , course , mobile))
+            connection.commit()
+            cursor.close()
+            connection.close()
+            main_window.loadData()
+
+            self.close()
+            d_massage = QMessageBox()
+            d_massage.setWindowTitle("Successful")
+            d_massage.setWindowIcon(QIcon("image/check.png"))
+            d_massage.setText("Deleted Successfully")
+            d_massage.exec()
+        except(AttributeError):
+            self.close()
+            error = QMessageBox()
+            error.setWindowTitle("Error")
+            error.setWindowIcon(QIcon("image/error.png"))
+            error.setText("Selected Item Properly!")
+            error.exec()
+    def no(self):
+        self.close()
 
 class InfoTable(QMainWindow):
     def __init__(self):
