@@ -41,11 +41,11 @@ class MainWindow(QMainWindow):
         edit.addAction(add_edit_action)
         edit.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
 
-        add_name_action = QAction("Name Search" , self)
+        add_name_action = QAction(QIcon("image/search_person.png"),"Name Search" , self)
         add_name_action.triggered.connect(self.name_search)
         edit.addAction(add_name_action)
 
-        add_course_action = QAction("Course Search" , self)
+        add_course_action = QAction(QIcon("image/course.png"),"Course Search" , self)
         add_course_action.triggered.connect(self.course_data_search)
         edit.addAction(add_course_action)
 
