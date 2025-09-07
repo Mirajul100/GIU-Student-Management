@@ -6,6 +6,14 @@ from PyQt6.QtGui import QAction , QIcon , QCursor
 import sys
 import sqlite3
 
+class DataBase():
+    def __init__(self , file_path = "004 database.db"):
+        self.file_path = file_path
+
+    def connect(self):
+        connection = sqlite3.connect(self.file_path)
+        return connection
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -82,7 +90,7 @@ class MainWindow(QMainWindow):
             error.exec()
 
     def loadData(self):
-        connection = sqlite3.connect("004 database.db")
+        connection = DataBase().connect()
         result = connection.execute("SELECT * FROM students")
         self.table.setRowCount(0)
 
@@ -129,7 +137,7 @@ class MainWindow(QMainWindow):
         except(AttributeError):
              error = ErrorDialog()
              error.exec()
-
+        
 class InsertDialog(QDialog):
     def __init__(self):
         super().__init__()
@@ -170,7 +178,7 @@ class InsertDialog(QDialog):
 
         if (name != "" and course != "" and mobile != ""):
                 
-            connection = sqlite3.connect("004 database.db")
+            connection = DataBase().connect()
             cursor = connection.cursor()
             cursor = cursor.execute("INSERT INTO students (name , course , mobile) VALUES (?, ?, ?)",
                                     (name , course , mobile))
@@ -359,7 +367,7 @@ class RecordDialog(QDialog):
             mobile = self.student_mobile.text()
             id = self.st_id.text()
             if (id != "" and name != "" and course != "" , mobile != ""):
-                connection = sqlite3.connect("004 database.db")
+                connection = DataBase().connect()
                 cursor = connection.cursor()
                 cursor.execute("UPDATE students SET name = ? , course = ? , mobile = ? WHERE id = ?",
                             (name , course , mobile , id))
@@ -407,9 +415,9 @@ class DeleteDialog(QDialog):
             course = main_window.table.item(index , 2).text()
             mobile = main_window.table.item(index , 3).text()
 
-            connection = sqlite3.connect("004 database.db")
+            connection = DataBase().connect()
             cursor = connection.cursor()
-            cursor.execute("DELETE FROM students WHERE name = ? OR id = ? OR course = ? OR mobile = ?" , (name , id , course , mobile))
+            cursor.execute("DELETE FROM students WHERE name = ? AND id = ? AND course = ? AND mobile = ?" , (name , id , course , mobile))
             connection.commit()
             cursor.close()
             connection.close()
@@ -451,7 +459,7 @@ class InfoTable(QMainWindow):
 
     def info_data(self , student_id):
         self.id = student_id
-        connection = sqlite3.connect("004 database.db")
+        connection = DataBase().connect()
         cursor = connection.cursor()
         result = cursor.execute("SELECT * FROM students WHERE id = ?" , (self.id,))
         self.table.setRowCount(0)
@@ -466,7 +474,7 @@ class InfoTable(QMainWindow):
     def name_info(self , student_name):
         try:
             self.name = student_name
-            connection = sqlite3.connect("004 database.db")
+            connection = DataBase().connect()
             cursor = connection.cursor()
             result = cursor.execute("SELECT * FROM students WHERE name = ?" , (self.name,))
             self.table.setRowCount(0)
@@ -487,7 +495,7 @@ class InfoTable(QMainWindow):
     def course_data(self , course_name):
         try:
             self.c_name = course_name
-            connection = sqlite3.connect("004 database.db")
+            connection = DataBase().connect()
             cursor = connection.cursor()
             result = cursor.execute("SELECT * FROM students WHERE course = ?" , (self.c_name,))
             self.table.setRowCount(0)
