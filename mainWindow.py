@@ -4,14 +4,21 @@ from PyQt6.QtWidgets import QApplication , QLabel , QLineEdit , QPushButton , QG
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction , QIcon , QCursor
 import sys
-import sqlite3
+import mysql.connector
 
 class DataBase():
-    def __init__(self , file_path = "004 database.db"):
-        self.file_path = file_path
+    def __init__(self , host = "localhost" , user = "root" , password = "root123" , database = "university"):
+        self.host = host
+        self.user = user
+        self.password = password
+        self.database = database
 
     def connect(self):
-        connection = sqlite3.connect(self.file_path)
+        connection = mysql.connector.connect(
+            host=self.host , 
+            user=self.user , 
+            password=self.password , 
+            database=self.database)
         return connection
 
 class MainWindow(QMainWindow):
@@ -91,7 +98,9 @@ class MainWindow(QMainWindow):
 
     def loadData(self):
         connection = DataBase().connect()
-        result = connection.execute("SELECT * FROM students")
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM students")
+        result = cursor.fetchall()
         self.table.setRowCount(0)
 
         for row_number , row_data in enumerate(result):
@@ -99,6 +108,7 @@ class MainWindow(QMainWindow):
             for column_number , data in enumerate(row_data):
                 self.table.setItem(row_number , column_number , QTableWidgetItem(str(data)))
         
+        cursor.close()
         connection.close()
 
         value = QLabel(f"Total student number is : {row_number + 1}")
@@ -180,7 +190,7 @@ class InsertDialog(QDialog):
                 
             connection = DataBase().connect()
             cursor = connection.cursor()
-            cursor = cursor.execute("INSERT INTO students (name , course , mobile) VALUES (?, ?, ?)",
+            cursor.execute("INSERT INTO students (name , course , mobile) VALUES (%s, %s, %s)",
                                     (name , course , mobile))
             connection.commit()
             cursor.close()
@@ -369,7 +379,7 @@ class RecordDialog(QDialog):
             if (id != "" and name != "" and course != "" , mobile != ""):
                 connection = DataBase().connect()
                 cursor = connection.cursor()
-                cursor.execute("UPDATE students SET name = ? , course = ? , mobile = ? WHERE id = ?",
+                cursor.execute("UPDATE students SET name = %s , course = %s , mobile = %s WHERE id = %s",
                             (name , course , mobile , id))
                 connection.commit()
                 cursor.close()
@@ -417,7 +427,7 @@ class DeleteDialog(QDialog):
 
             connection = DataBase().connect()
             cursor = connection.cursor()
-            cursor.execute("DELETE FROM students WHERE name = ? AND id = ? AND course = ? AND mobile = ?" , (name , id , course , mobile))
+            cursor.execute("DELETE FROM students WHERE name = %s AND id = %s AND course = %s AND mobile = %s" , (name , id , course , mobile))
             connection.commit()
             cursor.close()
             connection.close()
@@ -461,7 +471,8 @@ class InfoTable(QMainWindow):
         self.id = student_id
         connection = DataBase().connect()
         cursor = connection.cursor()
-        result = cursor.execute("SELECT * FROM students WHERE id = ?" , (self.id,))
+        cursor.execute("SELECT * FROM students WHERE id = %s" , (self.id,))
+        result = cursor.fetchall()
         self.table.setRowCount(0)
 
         for row_num , row_data in enumerate(result):
@@ -476,7 +487,8 @@ class InfoTable(QMainWindow):
             self.name = student_name
             connection = DataBase().connect()
             cursor = connection.cursor()
-            result = cursor.execute("SELECT * FROM students WHERE name = ?" , (self.name,))
+            cursor.execute("SELECT * FROM students WHERE name = %s" , (self.name,))
+            result = cursor.fetchall()
             self.table.setRowCount(0)
 
             for row_num , row_data in enumerate(result):
@@ -497,7 +509,8 @@ class InfoTable(QMainWindow):
             self.c_name = course_name
             connection = DataBase().connect()
             cursor = connection.cursor()
-            result = cursor.execute("SELECT * FROM students WHERE course = ?" , (self.c_name,))
+            cursor.execute("SELECT * FROM students WHERE course = %s" , (self.c_name,))
+            result = cursor.fetchall()
             self.table.setRowCount(0)
 
             for row_num , row_data in enumerate(result):
